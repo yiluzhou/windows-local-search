@@ -35,6 +35,14 @@ export function SettingsPage() {
   const s = settings.data;
   const update = (patch: Partial<Settings>) => save.mutate({ ...s, ...patch });
   const models = status.models;
+  // Turning on a feature whose model isn't installed starts the download.
+  const ensureModel = (purpose: string) => {
+    const m = models.find((x) => x.purpose === purpose && x.state !== "installed");
+    if (m && m.state !== "downloading") {
+      void api.downloadModel(m.id);
+      toast(`Downloading ${m.name}`, { description: "You can keep using Local Search meanwhile." });
+    }
+  };
 
   return (
     <div className="thin-scroll h-full overflow-y-auto">
@@ -58,8 +66,24 @@ export function SettingsPage() {
               checked={s.ocrEnabled}
               onChange={(v) => update({ ocrEnabled: v })}
             />
-            <ToggleRow label={t("settings.captions")} hint={t("settings.captionsHint")} checked={s.captionsEnabled} onChange={(v) => update({ captionsEnabled: v })} />
-            <ToggleRow label={t("settings.planner")} hint={t("settings.plannerHint")} checked={s.plannerEnabled} onChange={(v) => update({ plannerEnabled: v })} />
+            <ToggleRow
+              label={t("settings.captions")}
+              hint={t("settings.captionsHint")}
+              checked={s.captionsEnabled}
+              onChange={(v) => {
+                update({ captionsEnabled: v });
+                if (v) ensureModel("Captions");
+              }}
+            />
+            <ToggleRow
+              label={t("settings.planner")}
+              hint={t("settings.plannerHint")}
+              checked={s.plannerEnabled}
+              onChange={(v) => {
+                update({ plannerEnabled: v });
+                if (v) ensureModel("QueryPlanner");
+              }}
+            />
           </Card>
         </Section>
 

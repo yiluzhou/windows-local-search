@@ -507,9 +507,9 @@ public static class Endpoints
                 Raw = string.Empty,
                 Kinds = kind == "video" ? new HashSet<ItemKind> { ItemKind.Video } : new HashSet<ItemKind> { ItemKind.Image },
             };
-            var rows = catalog.Browse(plan, Core.Query.SortOrder.Newest, Math.Max(0, offset ?? 0), Math.Clamp(limit ?? 200, 1, 500))
-                .Where(r => r.HasThumb).Select(r => r.ToDto(0, [], null)).ToList();
-            return Results.Ok(new { items = rows, total = catalog.CountFiltered(plan) });
+            var rows = catalog.Browse(plan, Core.Query.SortOrder.Newest, Math.Max(0, offset ?? 0), Math.Clamp(limit ?? 200, 1, 500), requireThumb: true)
+                .Select(r => r.ToDto(0, [], null)).ToList();
+            return Results.Ok(new { items = rows, total = catalog.CountFiltered(plan, requireThumb: true) });
         });
 
         api.MapGet("/photos/months", (Catalog catalog) =>

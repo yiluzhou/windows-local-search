@@ -269,7 +269,7 @@ public sealed partial class Catalog
 
     // ------------------------------------------------------------------ browse / rows
 
-    public List<ItemRow> Browse(QueryPlan plan, SortOrder sort, int offset, int limit) => Db.Read(c =>
+    public List<ItemRow> Browse(QueryPlan plan, SortOrder sort, int offset, int limit, bool requireThumb = false) => Db.Read(c =>
     {
         var f = BuildFilter(plan, includeFolders: false);
         var order = sort switch
@@ -279,7 +279,7 @@ public sealed partial class Catalog
             SortOrder.Name => "i.name COLLATE NOCASE ASC",
             _ => "COALESCE(i.taken, i.mtime) DESC",
         };
-        using var cmd = c.Cmd($"SELECT {ItemColumns} FROM items i WHERE {f.Where} AND i.kind <> {(int)ItemKind.Executable} ORDER BY {order} LIMIT @lim OFFSET @off")
+        using var cmd = c.Cmd($"SELECT {ItemColumns} FROM items i WHERE {f.Where} AND i.kind <> {(int)ItemKind.Executable}{(requireThumb ? " AND i.st_thumb = 1" : "")} ORDER BY {order} LIMIT @lim OFFSET @off")
             .P("@lim", limit).P("@off", offset);
         f.Apply(cmd);
         using var r = cmd.ExecuteReader();
@@ -292,10 +292,10 @@ public sealed partial class Catalog
         return list;
     });
 
-    public long CountFiltered(QueryPlan plan) => Db.Read(c =>
+    public long CountFiltered(QueryPlan plan, bool requireThumb = false) => Db.Read(c =>
     {
         var f = BuildFilter(plan, includeFolders: false);
-        using var cmd = c.Cmd($"SELECT COUNT(*) FROM items i WHERE {f.Where} AND i.kind <> {(int)ItemKind.Executable}");
+        using var cmd = c.Cmd($"SELECT COUNT(*) FROM items i WHERE {f.Where} AND i.kind <> {(int)ItemKind.Executable}{(requireThumb ? " AND i.st_thumb = 1" : "")}");
         f.Apply(cmd);
         return (long)cmd.ExecuteScalar()!;
     });
@@ -414,7 +414,7 @@ public sealed partial class Catalog
         var f = BuildFilter(plan with { Kinds = new HashSet<ItemKind> { ItemKind.Image, ItemKind.Video } }, includeFolders: false);
         using var cmd = c.Cmd($"""
             SELECT strftime('%Y-%m', COALESCE(i.taken, i.mtime) / 1000, 'unixepoch', 'localtime') AS m, COUNT(*)
-            FROM items i WHERE {f.Where} AND i.st_thumb <> 3 AND i.st_thumb <> 4
+            FROM items i WHERE {f.Where} AND i.st_thumb = 1
             GROUP BY m ORDER BY m DESC
             """);
         f.Apply(cmd);

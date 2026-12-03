@@ -5,7 +5,6 @@ import { Copy, FileText, Gauge, Home, Images, Search, Settings } from "lucide-re
 import { useStatus } from "@/api/hooks";
 import { api } from "@/api/client";
 import { cn } from "@/lib/utils";
-import { Tooltip } from "@/components/ui";
 import { CommandPalette } from "@/components/CommandPalette";
 
 const nav = [
@@ -48,9 +47,9 @@ export function AppShell() {
           <img src="/logo-256.png" alt="" className="size-9 rounded-xl shadow-soft" />
         </NavLink>
         {nav.map(({ to, icon: Icon, key, end }) => (
-          <Tooltip key={to} content={t(`nav.${key}`)} side="right">
-            <NavLink
+          <NavLink
               to={to}
+              key={to}
               end={end}
               className={({ isActive }) =>
                 cn(
@@ -62,11 +61,9 @@ export function AppShell() {
               <Icon className="size-5" />
               <span className="max-w-full truncate px-0.5">{t(`nav.${key}`)}</span>
             </NavLink>
-          </Tooltip>
         ))}
         <div className="flex-1" />
-        <Tooltip content={t("nav.indexing")} side="right">
-          <NavLink
+        <NavLink
             to="/indexing"
             className={({ isActive }) =>
               cn(
@@ -79,9 +76,7 @@ export function AppShell() {
             <span>{t("nav.indexing")}</span>
             {busy && <span className="absolute right-3 top-1.5 size-2 rounded-full ai-gradient animate-pulse" />}
           </NavLink>
-        </Tooltip>
-        <Tooltip content={t("nav.settings")} side="right">
-          <NavLink
+        <NavLink
             to="/settings"
             className={({ isActive }) =>
               cn(
@@ -93,7 +88,6 @@ export function AppShell() {
             <Settings className="size-5" />
             <span>{t("nav.settings")}</span>
           </NavLink>
-        </Tooltip>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
         {status?.updateReady && (

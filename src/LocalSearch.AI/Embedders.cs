@@ -53,10 +53,17 @@ public sealed class SiglipEmbedder : IImageEmbedder, IDisposable
     /// <summary>Releases sessions (e.g. after the CPU budget changed) so they are recreated.</summary>
     public void Reset()
     {
+        SiglipImageEncoder? old;
         lock (_gate)
         {
-            _vision?.Dispose();
+            old = _vision;
             _vision = null;
+        }
+
+        // A batch may still be running on the old session: dispose it later, never under a caller.
+        if (old is not null)
+        {
+            _ = Task.Delay(TimeSpan.FromMinutes(2)).ContinueWith(_ => old.Dispose(), TaskScheduler.Default);
         }
     }
 

@@ -1,0 +1,37 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Build and test
+        shell: pwsh
+        run: ./eng/build.ps1 -Configuration Release
+      - name: Package (Velopack)
+        shell: pwsh
+        run: ./eng/publish.ps1 -Version "${{ github.ref_name }}".TrimStart('v') -SkipWeb
+      # Code signing (Azure Trusted Signing) slots in here once credentials are configured:
+      #   dotnet vpk pack ... --azureTrustedSignFile metadata.json
+      - name: Publish GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $v = "${{ github.ref_name }}"
+          gh release create $v --title "Local Search $($v.TrimStart('v'))" --generate-notes (Get-ChildItem artifacts/release/* | ForEach-Object FullName)

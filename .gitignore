@@ -54,3 +54,5 @@ desktop.ini
 .venv/
 __pycache__/
 *.pyc
+.fixture-corpus/
+.host.json

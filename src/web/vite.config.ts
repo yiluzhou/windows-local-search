@@ -18,6 +18,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       "/api": { target: hostUrl, changeOrigin: true },
+      "/auth": { target: hostUrl, changeOrigin: true },
     },
   },
   build: {

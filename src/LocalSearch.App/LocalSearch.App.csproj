@@ -7,6 +7,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>LocalSearch</AssemblyName>
     <RootNamespace>LocalSearch.App</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <OpenApiGenerateDocuments>false</OpenApiGenerateDocuments>
@@ -26,6 +27,10 @@
   <ItemGroup>
     <EmbeddedResource Include="Assets\app.ico" LogicalName="app.ico" />
     <EmbeddedResource Include="Assets\tray.ico" LogicalName="tray.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="LocalSearch.Tests" />

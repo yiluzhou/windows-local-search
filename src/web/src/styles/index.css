@@ -1,17 +1,219 @@
 @import "tailwindcss";
 
-@theme {
-  --color-surface: #f7f7fa;
-  --color-fg: #16161d;
-  --color-fg-muted: #5c5f6e;
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens: calm neutrals + one indigo→violet accent (matches the app icon). */
+:root {
+  --bg: #f5f6fa;
+  --bg-elevated: #ffffff;
+  --bg-sunken: #eef0f5;
+  --bg-hover: #f0f1f6;
+  --bg-active: #e7e9f2;
+  --border: #e3e5ec;
+  --border-strong: #cfd3de;
+  --fg: #171923;
+  --fg-muted: #5d6273;
+  --fg-subtle: #8a8fa0;
+  --accent: #5b5cf0;
+  --accent-hover: #4a4be0;
+  --accent-soft: #ecebff;
+  --accent-fg: #ffffff;
+  --ai-from: #4f6bff;
+  --ai-to: #9b5cf6;
+  --success: #12a150;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --mark: #fff1a8;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-md: 0 4px 16px -4px rgb(16 24 40 / 0.1), 0 2px 4px -2px rgb(16 24 40 / 0.06);
+  --shadow-lg: 0 24px 48px -12px rgb(16 24 40 / 0.22);
+  color-scheme: light;
 }
 
-html,
-body,
-#root {
-  height: 100%;
+.dark {
+  --bg: #0e1014;
+  --bg-elevated: #171a21;
+  --bg-sunken: #0a0b0e;
+  --bg-hover: #1e222b;
+  --bg-active: #262b36;
+  --border: #262a34;
+  --border-strong: #363b48;
+  --fg: #eceef4;
+  --fg-muted: #a2a7b6;
+  --fg-subtle: #737889;
+  --accent: #7b7cff;
+  --accent-hover: #8f90ff;
+  --accent-soft: #23244a;
+  --accent-fg: #ffffff;
+  --mark: #5c4d10;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 16px -4px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
 }
 
-body {
-  font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+@theme inline {
+  --color-bg: var(--bg);
+  --color-elevated: var(--bg-elevated);
+  --color-sunken: var(--bg-sunken);
+  --color-hover: var(--bg-hover);
+  --color-active: var(--bg-active);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--fg-muted);
+  --color-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-mark: var(--mark);
+  --shadow-soft: var(--shadow-sm);
+  --shadow-card: var(--shadow-md);
+  --shadow-pop: var(--shadow-lg);
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+  --radius-card: 14px;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  mark {
+    background: var(--mark);
+    color: inherit;
+    border-radius: 3px;
+    padding: 0 1px;
+  }
+}
+
+@layer components {
+  .ai-gradient {
+    background-image: linear-gradient(135deg, var(--ai-from), var(--ai-to));
+  }
+
+  .ai-text {
+    background-image: linear-gradient(135deg, var(--ai-from), var(--ai-to));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .ai-ring {
+    position: relative;
+  }
+
+  .ai-ring::before {
+    content: "";
+    position: absolute;
+    inset: -1.5px;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(135deg, var(--ai-from), var(--ai-to));
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--bg-sunken) 0%, var(--bg-hover) 50%, var(--bg-sunken) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+
+  .thin-scroll::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  .thin-scroll::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 8px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sparkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.82) rotate(20deg);
+    opacity: 0.75;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.22s ease-out both;
+}
+
+.animate-sparkle {
+  animation: sparkle 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

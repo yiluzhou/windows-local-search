@@ -70,7 +70,25 @@ public static class ModelCatalog
             new ModelFile("embed_tokens.onnx", FlorenceRepo + "embed_tokens.onnx", "fec0fd20276af861afb6a23a11544bf1378c05e2a41001b610cc281e244c4b20", 157_560_107),
         ]);
 
-    public static IReadOnlyList<ModelPack> All { get; private set; } = [Siglip2, E5Small, Florence2Base];
+    public static readonly ModelPack PlannerSmart = new(
+        "qwen3.5-4b-q4",
+        ModelPurpose.QueryPlanner,
+        "Smart query understanding (Qwen3.5 4B)",
+        "A small local language model that understands complex requests, dates and Chinese, and turns them into a precise search. About 3–6 seconds per request on CPU.",
+        "Apache-2.0",
+        "Qwen/Qwen3.5-4B (GGUF Q4_K_M by unsloth)",
+        [new ModelFile("Qwen3.5-4B-Q4_K_M.gguf", "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf", "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4", 2_740_937_888)]);
+
+    public static readonly ModelPack PlannerLite = new(
+        "minicpm5-2b-q4",
+        ModelPurpose.QueryPlanner,
+        "Light query understanding (MiniCPM5 2B)",
+        "A smaller, faster language model for PCs with less memory. Slightly less accurate with dates.",
+        "Apache-2.0",
+        "openbmb/MiniCPM5-2B (GGUF Q4_K_M)",
+        [new ModelFile("MiniCPM5-2B-Q4_K_M.gguf", "https://huggingface.co/openbmb/MiniCPM5-2B-GGUF/resolve/8ad02b786ab81e33d465e1c80562640c55ab2877/MiniCPM5-2B-Q4_K_M.gguf", "ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd", 1_561_318_368)]);
+
+    public static IReadOnlyList<ModelPack> All { get; private set; } = [Siglip2, E5Small, Florence2Base, PlannerSmart, PlannerLite];
 
     /// <summary>Registers additional packs (captioner, LLM) defined elsewhere.</summary>
     public static void Register(ModelPack pack)

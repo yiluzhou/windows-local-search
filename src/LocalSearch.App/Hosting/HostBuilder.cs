@@ -82,6 +82,8 @@ public static class AppHostBuilder
         s.AddSingleton<IImageEmbedder>(sp => sp.GetRequiredService<SiglipEmbedder>());
         s.AddSingleton(sp => new E5Embedder(sp.GetRequiredService<ModelManager>(), () => Math.Max(1, sp.GetRequiredService<Indexer>().OnnxThreads / 2)));
         s.AddSingleton<ITextEmbedder>(sp => sp.GetRequiredService<E5Embedder>());
+        s.AddSingleton<LlmQueryPlanner>();
+        s.AddSingleton<IQueryPlanner>(sp => sp.GetRequiredService<LlmQueryPlanner>());
         s.AddSingleton<IImageCaptioner>(sp => new LocalSearch.AI.Captions.FlorenceCaptioner(sp.GetRequiredService<ModelManager>(), () => Math.Max(2, sp.GetRequiredService<Indexer>().OnnxThreads)));
         s.AddSingleton(sp =>
         {
@@ -156,6 +158,11 @@ public static class AppHostBuilder
 
         void Apply(AppSettings cfg)
         {
+            if (cfg.PlannerEnabled)
+            {
+                sp.GetRequiredService<LlmQueryPlanner>().WarmUp();
+            }
+
             var budgetChanged = indexer.Budget != cfg.CpuBudget;
             indexer.Budget = cfg.CpuBudget;
             indexer.OcrEnabled = cfg.OcrEnabled;
@@ -175,6 +182,7 @@ public static class AppHostBuilder
             search.InvalidateCache();
             indexer.Poke();
             _ = Task.Run(search.WarmUp);
+            sp.GetRequiredService<LlmQueryPlanner>().WarmUp();
         };
 
         // Pre-load vector indexes so the first AI query is fast.
@@ -191,6 +199,7 @@ public static class AppHostBuilder
             }
 
             search.WarmUp();
+            sp.GetRequiredService<LlmQueryPlanner>().WarmUp();
         });
 
         System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.BelowNormal;

@@ -20,6 +20,13 @@ internal static class Program
             .OnBeforeUninstallFastCallback(_ => UninstallCleanup())
             .Run();
 
+        if (args.Length > 0 && args[0] == "--planner-worker")
+        {
+            // Interactive work: run at normal priority even though the indexer (parent) runs below normal.
+            System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.Normal;
+            return LocalSearch.App.Search.LlmQueryPlanner.RunWorker(args);
+        }
+
         var dev = Environment.GetEnvironmentVariable("LOCALSEARCH_DEV") == "1";
         var headless = dev && Environment.GetEnvironmentVariable("LOCALSEARCH_NO_WINDOW") == "1" || args.Contains("--headless");
         var paths = new AppPaths();

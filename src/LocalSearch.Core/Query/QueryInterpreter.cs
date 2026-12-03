@@ -160,6 +160,24 @@ public sealed partial class QueryInterpreter
         return chips;
     }
 
+    /// <summary>Rebuilds the visible chips for a plan (e.g. after the LLM planner refined it).</summary>
+    public static IReadOnlyList<PlanChip> ChipsFor(QueryPlan p)
+    {
+        var st = new State(p.Raw) { Date = p.Date, Folder = p.Folder, MinSize = p.MinSize, MaxSize = p.MaxSize, Sort = p.Sort };
+        foreach (var k in p.Kinds)
+        {
+            st.Kinds.Add(k);
+        }
+
+        foreach (var e in p.Extensions)
+        {
+            st.Extensions.Add(e);
+        }
+
+        st.Excluded.AddRange(p.Excluded);
+        return BuildChips(st, p.SemanticText);
+    }
+
     public static string KindLabel(ItemKind k) => k switch
     {
         ItemKind.Image => "Images",

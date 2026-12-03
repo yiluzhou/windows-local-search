@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { FileSearch, Images, ImageUp, Info, Sparkles, X } from "lucide-react";
 import { api, type SearchParams } from "@/api/client";
 import type { Chip, ResultItem, SearchResponse } from "@/api/types";
-import { useImageSearchState, useItem, useMediaQuery, useRunImageSearch, useSearch, useSearchPages, useSimilar } from "@/api/hooks";
+import { useDebounced, useImageSearchState, useItem, useMediaQuery, useRunImageSearch, useSearch, useSearchPages, useSimilar } from "@/api/hooks";
 import { SearchBar, type SearchBarHandle } from "@/components/SearchBar";
 import { PlanChips } from "@/components/PlanChips";
 import { ImageGrid, ResultRow, Thumb } from "@/components/results";
@@ -63,8 +63,15 @@ export function SearchPage() {
   }, []);
 
   const base: SearchParams | null = similarId || imageMode ? null : { q, drop, sort, refine, limit: 120 };
-  const all = useSearch(base);
-  const tabParams: SearchParams | null = base && tab !== "all" ? { ...base, kind: TAB_KINDS[tab] } : null;
+  const rules = useSearch(base);
+  // Natural-language requests: show instant rule-based results, then let the local LLM refine them
+  // once typing pauses (or immediately when "Understand better" is clicked).
+  const settled = useDebounced(q, 1100) === q;
+  const autoRefine = !!rules.data?.canRefine && settled && !refine;
+  const refined = useSearch(base && (autoRefine || refine) ? { ...base, refine: true } : null);
+  const all = refined.data && (autoRefine || refine) ? refined : rules;
+  const thinking = (autoRefine || refine) && refined.isFetching;
+  const tabParams: SearchParams | null = base && tab !== "all" ? { ...base, kind: TAB_KINDS[tab], refine: !!refined.data || undefined } : null;
   const paged = useSearchPages(tabParams, tab === "images" || tab === "videos" ? 150 : 60);
   const similar = useSimilar(similarId);
   const similarItem = useItem(similarId);
@@ -83,7 +90,7 @@ export function SearchPage() {
   const tabResults = useMemo(() => paged.data?.pages.flatMap((p) => p.results) ?? [], [paged.data]);
   const results = tab === "all" || similarId || imageMode ? response?.results ?? [] : tabResults;
   const loading = similarId ? similar.isLoading : imageMode ? !!imageState?.pending : tab === "all" ? all.isLoading : paged.isLoading;
-  const fetching = all.isFetching || paged.isFetching;
+  const fetching = rules.isFetching || paged.isFetching || thinking;
   const plan = all.data?.plan;
   const terms = useMemo(() => plan?.terms ?? [], [plan]);
   const ai = !!plan && (plan.isNatural || plan.chips.some((c) => c.type === "semantic") && plan.terms.length > 1);
@@ -197,7 +204,7 @@ export function SearchPage() {
             </div>
           ) : (
             plan && (
-              <PlanChips plan={plan} onDrop={onDrop} canRefine={all.data?.canRefine} refining={refine && all.isFetching} onRefine={() => update("refine", "1")} />
+              <PlanChips plan={plan} onDrop={onDrop} canRefine={rules.data?.canRefine && !refined.data} refining={thinking} onRefine={() => update("refine", "1")} />
             )
           )}
           {!similarId && !imageMode && q && (

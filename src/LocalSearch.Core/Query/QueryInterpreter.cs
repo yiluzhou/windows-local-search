@@ -686,6 +686,22 @@ public sealed partial class QueryInterpreter
         s = KindPhraseEn().Replace(s, m =>
         {
             var word = m.Groups["kind"].Value;
+            // "a microscope image of cells", "a group photo of people": the kind word is part of the
+            // description. Record the kind but keep the words for the semantic text.
+            var before = m.Index > 0 ? s[..m.Index].TrimEnd() : string.Empty;
+            var prevWord = before.Length == 0 ? string.Empty : before[(before.LastIndexOf(' ') + 1)..];
+            var embedded = !m.Groups["det"].Success && prevWord.Length > 0 && !StopWords.Contains(prevWord) && prevWord.All(char.IsLetter)
+                && !word.StartsWith("pdf", StringComparison.Ordinal) && !word.StartsWith("word", StringComparison.Ordinal);
+            if (embedded && (KindWords.TryGetValue(word, out var embeddedKinds) || KindWords.TryGetValue(word.TrimEnd('s'), out embeddedKinds)))
+            {
+                foreach (var k in embeddedKinds)
+                {
+                    st.Kinds.Add(k);
+                }
+
+                return m.Value;
+            }
+
             if (!KindWords.TryGetValue(word, out var kinds) && !KindWords.TryGetValue(word.TrimEnd('s'), out kinds))
             {
                 return m.Value;

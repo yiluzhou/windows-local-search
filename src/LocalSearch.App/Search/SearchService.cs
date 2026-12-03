@@ -27,12 +27,18 @@ public sealed record SearchRequest(
 /// Orchestrates a search: interpret → (optional LLM refine) → run lexical + semantic channels with
 /// hard filters → fuse → page, facets, snippets and "why it matched" reasons.
 /// </summary>
-public sealed class SearchService
+public sealed partial class SearchService
 {
     public const int MaxCandidates = 1500;
 
     /// <summary>Minimum SigLIP cosine for a visual hit (below this images are unrelated).</summary>
     public static double VisualMinCosine { get; set; } = 0.045;
+
+    /// <summary>Cosine penalty for text-heavy images when the request is about a visual scene.</summary>
+    public static double TextHeavyPenalty { get; set; } = 0.03;
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"screenshot|text|document|receipt|invoice|slide|chart|graph|table|sign|menu|poster|page|note|letter|form|whiteboard|diagram|map|截图|文字|文档|发票|海报|图表", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex TextIntent();
 
     /// <summary>Visual hits must be within this cosine distance of the best hit.</summary>
     public static double VisualWindow { get; set; } = 0.045;
@@ -163,6 +169,15 @@ public sealed class SearchService
                 var filter = hasFilters ? Filtered() : null;
                 var raw = imageIndex.Search(q, 600, -1f, filter is null ? null : filter.Contains)
                     .Select(h => new ChannelHit(h.ItemId, h.Score)).ToList();
+                // SigLIP can "read": screenshots that merely contain the query words score high.
+                // Unless the request is about text-like images, push text-heavy images down.
+                if (!TextIntent().IsMatch(plan.SemanticText!))
+                {
+                    var textHeavy = _catalog.TextHeavyImages(raw.Select(h => h.ItemId), 0.9);
+                    raw = raw.Select(h => textHeavy.Contains(h.ItemId) ? h with { Score = h.Score - TextHeavyPenalty } : h)
+                        .OrderByDescending(h => h.Score).ToList();
+                }
+
                 // SigLIP cosines for real matches are small (~0.08–0.15) and long descriptions score lower,
                 // so keep hits close to the best one, above an absolute "unrelated" floor.
                 var kept = Fusion.Floor(raw, absoluteMin: VisualMinCosine, maxGapFromTop: VisualWindow).Take(300)

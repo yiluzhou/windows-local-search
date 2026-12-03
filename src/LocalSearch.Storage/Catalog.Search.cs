@@ -483,6 +483,23 @@ public sealed partial class Catalog
         return list;
     });
 
+    /// <summary>Images among <paramref name="ids"/> that mostly show text (screenshots, scans).</summary>
+    public HashSet<long> TextHeavyImages(IEnumerable<long> ids, double threshold = 0.5) => Db.Read(c =>
+    {
+        var set = new HashSet<long>();
+        foreach (var batch in ids.Chunk(500))
+        {
+            using var cmd = c.Cmd($"SELECT item_id FROM image_meta WHERE text_score > @t AND item_id IN ({string.Join(',', batch)})").P("@t", threshold);
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                set.Add(r.GetInt64(0));
+            }
+        }
+
+        return set;
+    });
+
     public int CopiesOf(long itemId) => Db.Read(c =>
     {
         using var cmd = c.Cmd("SELECT COUNT(*) FROM items WHERE content_key = (SELECT content_key FROM items WHERE id=@id) AND content_key IS NOT NULL").P("@id", itemId);

@@ -92,4 +92,14 @@ public class QueryInterpreterTests
         var p = Interpreter.Interpret(new string('x', 5000) + " \"unterminated");
         Assert.True(p.Raw.Length <= QueryInterpreter.MaxQueryLength);
     }
+
+    [Theory]
+    [InlineData("a microscope image of cells", "a microscope image of cells")]
+    [InlineData("a group photo of people smiling", "a group photo of people smiling")]
+    public void Kind_words_inside_a_description_are_kept(string q, string semantic)
+    {
+        var p = Interpreter.Interpret(q);
+        Assert.Contains(ItemKind.Image, p.Kinds);
+        Assert.Equal(semantic, p.SemanticText);
+    }
 }

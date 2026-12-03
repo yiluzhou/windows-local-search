@@ -254,6 +254,7 @@ export function SearchPage() {
           ) : tab === "all" ? (
             <AllResults
               results={results}
+              visualIntent={!!plan && (plan.isNatural || plan.kinds.includes("image"))}
               terms={terms}
               total={counts.images}
               selected={selected}
@@ -303,6 +304,7 @@ export function SearchPage() {
 
 function AllResults({
   results,
+  visualIntent,
   terms,
   total,
   selected,
@@ -311,6 +313,7 @@ function AllResults({
   onSeeImages,
 }: {
   results: ResultItem[];
+  visualIntent: boolean;
   terms: string[];
   total: number;
   selected: ResultItem | null;
@@ -322,7 +325,8 @@ function AllResults({
   const images = results.filter(isVisual);
   const docs = results.filter((r) => !isVisual(r));
   const firstVisual = results.findIndex(isVisual);
-  const imagesFirst = images.length > 0 && (firstVisual === 0 || images.length >= results.slice(0, 12).length * 0.5);
+  // Photos lead only when the request is about pictures (or nothing else matched).
+  const imagesFirst = images.length > 0 && (docs.length === 0 || (visualIntent && firstVisual === 0));
   const imageSection = images.length > 0 && (
     <section key="images" className="mb-6">
       <SectionHeader icon={<Images className="size-4" />} title={t("search.images")}>

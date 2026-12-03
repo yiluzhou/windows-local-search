@@ -107,6 +107,7 @@ export const api = {
   settings: () => get<Settings>("/api/settings"),
   saveSettings: (s: Settings) => request<Settings>("PUT", "/api/settings", s),
   clearHistory: () => request("DELETE", "/api/history"),
+  applyUpdate: () => post("/api/update/apply"),
 };
 
 export const thumbUrl = (id: number) => `/api/items/${id}/thumb`;

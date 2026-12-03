@@ -17,7 +17,7 @@ internal sealed class TrayContext : ApplicationContext
     private readonly ToolStripMenuItem _pauseItem;
     private bool _shownHint;
 
-    public TrayContext(AppRuntime runtime, SessionManager sessions, Indexer indexer, SettingsStore settings, AppPaths paths, Api.MainWindowHandle handle, EventWaitHandle showSignal)
+    public TrayContext(bool startHidden, AppRuntime runtime, SessionManager sessions, Indexer indexer, SettingsStore settings, AppPaths paths, Api.MainWindowHandle handle, EventWaitHandle showSignal)
     {
         _runtime = runtime;
         _sessions = sessions;
@@ -66,7 +66,15 @@ internal sealed class TrayContext : ApplicationContext
 
         // Second launches signal us to show the window.
         ThreadPool.RegisterWaitForSingleObject(showSignal, (_, _) => _window.BeginInvoke(_window.ShowAndFocus), null, -1, executeOnlyOnce: false);
-        _window.Show();
+        if (!startHidden)
+        {
+            _window.Show();
+        }
+        else
+        {
+            _shownHint = true;
+            _ = _window.Handle; // create the handle so the hotkey works while hidden
+        }
     }
 
     private string AuthUrl(string next) => $"{_runtime.BaseUrl}/auth?t={_sessions.IssueBootstrapToken()}&next={Uri.EscapeDataString(next)}";

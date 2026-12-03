@@ -42,8 +42,9 @@ public static class Endpoints
                 Path = "/",
                 IsEssential = true,
             });
-            var target = next is { Length: > 0 } && next.StartsWith('/') && !next.StartsWith("//", StringComparison.Ordinal) ? next : "/";
-            return Results.Redirect(target);
+            var target = next is { Length: > 0 and < 2048 } && next.StartsWith('/') && !next.StartsWith("//", StringComparison.Ordinal) && !next.StartsWith("/\\", StringComparison.Ordinal) ? next : "/";
+            // Percent-encode non-ASCII (e.g. Chinese queries) for the Location header; stays same-origin.
+            return Results.Redirect(new Uri(new Uri("http://localhost"), target).PathAndQuery);
         });
 
         var api = app.MapGroup("/api");
@@ -76,6 +77,7 @@ public static class Endpoints
         });
 
         api.MapGet("/interpret", (SearchService search, string? q) => Results.Ok(search.Interpret(new SearchRequest(q)).ToDto()));
+        api.MapGet("/debug/timings", (SearchService search, AppRuntime rt) => rt.IsDev ? Results.Ok(search.LastTimings) : Results.NotFound());
 
         api.MapPost("/search/image", async (HttpRequest req, SearchService search, CancellationToken ct) =>
         {
@@ -466,6 +468,17 @@ public static class Endpoints
                 Language = body.Language is "auto" or "en" or "zh" ? body.Language : "auto",
             }).ConfigureAwait(false);
             return Results.Ok(next);
+        });
+
+        api.MapPost("/update/apply", (Hosting.Updater updater) =>
+        {
+            if (updater.ReadyVersion is null)
+            {
+                return Results.NotFound();
+            }
+
+            updater.ApplyAndRestart();
+            return Results.Ok();
         });
 
         api.MapDelete("/history", async (Catalog catalog) =>

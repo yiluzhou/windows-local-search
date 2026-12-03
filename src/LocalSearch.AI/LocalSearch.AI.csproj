@@ -12,6 +12,7 @@
     <PackageReference Include="Tokenizers.DotNet" />
     <PackageReference Include="Tokenizers.DotNet.runtime.win-x64" />
     <PackageReference Include="System.Numerics.Tensors" />
+    <PackageReference Include="Florence2" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="LocalSearch.Tests" />

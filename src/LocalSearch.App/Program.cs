@@ -16,7 +16,9 @@ internal static class Program
     private static int Main(string[] args)
     {
         // Installer hooks (install/update/uninstall) run and exit here when invoked by Velopack.
-        VelopackApp.Build().Run();
+        VelopackApp.Build()
+            .OnBeforeUninstallFastCallback(_ => UninstallCleanup())
+            .Run();
 
         var dev = Environment.GetEnvironmentVariable("LOCALSEARCH_DEV") == "1";
         var headless = dev && Environment.GetEnvironmentVariable("LOCALSEARCH_NO_WINDOW") == "1" || args.Contains("--headless");
@@ -50,6 +52,7 @@ internal static class Program
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             using var tray = new TrayContext(
+                args.Contains("--background"),
                 runtime,
                 app.Services.GetRequiredService<SessionManager>(),
                 app.Services.GetRequiredService<Indexer>(),
@@ -61,7 +64,26 @@ internal static class Program
         }
 
         app.Services.GetRequiredService<Indexer>().DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(10));
+        app.Services.GetRequiredService<Updater>().ApplyOnExit();
         app.StopAsync().Wait(TimeSpan.FromSeconds(5));
         return 0;
+    }
+
+    /// <summary>Uninstall removes the index, thumbnails, models and logs (all rebuildable).</summary>
+    private static void UninstallCleanup()
+    {
+        try
+        {
+            StartupRegistration.Apply(false);
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LocalSearch");
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Best effort; a locked file shouldn't block uninstall.
+        }
     }
 }

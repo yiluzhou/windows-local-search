@@ -68,6 +68,7 @@ public static class AppHostBuilder
         s.AddSingleton(runtime);
         s.AddSingleton(new SessionManager(Environment.GetEnvironmentVariable("LOCALSEARCH_DEV_TOKEN")));
         s.AddSingleton(new MainWindowHandle());
+        s.AddSingleton<Updater>();
         s.AddSingleton(_ => new Catalog(paths.DataDir));
         s.AddSingleton(_ => new ThumbStore(paths.DataDir));
         s.AddSingleton<SemanticIndexes>();
@@ -81,6 +82,7 @@ public static class AppHostBuilder
         s.AddSingleton<IImageEmbedder>(sp => sp.GetRequiredService<SiglipEmbedder>());
         s.AddSingleton(sp => new E5Embedder(sp.GetRequiredService<ModelManager>(), () => Math.Max(1, sp.GetRequiredService<Indexer>().OnnxThreads / 2)));
         s.AddSingleton<ITextEmbedder>(sp => sp.GetRequiredService<E5Embedder>());
+        s.AddSingleton<IImageCaptioner>(sp => new LocalSearch.AI.Captions.FlorenceCaptioner(sp.GetRequiredService<ModelManager>(), () => Math.Max(2, sp.GetRequiredService<Indexer>().OnnxThreads)));
         s.AddSingleton(sp =>
         {
             var deps = new IndexerDependencies(
@@ -117,7 +119,8 @@ public static class AppHostBuilder
             sp.GetRequiredService<SettingsStore>(),
             sp.GetRequiredService<AppRuntime>(),
             () => sp.GetService<IImageCaptioner>()?.IsReady == true,
-            () => sp.GetService<IQueryPlanner>()?.IsReady == true));
+            () => sp.GetService<IQueryPlanner>()?.IsReady == true,
+            () => sp.GetRequiredService<Updater>().ReadyVersion));
 
         var app = builder.Build();
         app.UseMiddleware<SecurityMiddleware>();
@@ -171,6 +174,7 @@ public static class AppHostBuilder
         {
             search.InvalidateCache();
             indexer.Poke();
+            _ = Task.Run(search.WarmUp);
         };
 
         // Pre-load vector indexes so the first AI query is fast.
@@ -185,10 +189,19 @@ public static class AppHostBuilder
             {
                 semantic.EnsureChunks(e5.ModelId, e5.Dim);
             }
+
+            search.WarmUp();
         });
 
         System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.BelowNormal;
         indexer.Start();
+        if (!runtime.IsDev)
+        {
+            sp.GetRequiredService<Updater>().Start(app.Lifetime.ApplicationStopping);
+        }
+
+        StartupRegistration.Apply(settings.Current.StartAtLogin);
+        settings.Changed += cfg => StartupRegistration.Apply(cfg.StartAtLogin);
     }
 
     private static bool IsPortFree(int port)

@@ -54,7 +54,23 @@ public static class ModelCatalog
             new ModelFile("tokenizer.json", E5Repo + "tokenizer.json", "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39", 17_082_730),
         ]);
 
-    public static IReadOnlyList<ModelPack> All { get; private set; } = [Siglip2, E5Small];
+    private const string FlorenceRepo = "https://huggingface.co/onnx-community/Florence-2-base/resolve/d59e079711c57174f29265539fb4cc9f0f335916/onnx/";
+
+    public static readonly ModelPack Florence2Base = new(
+        "florence-2-base",
+        ModelPurpose.Captions,
+        "Photo descriptions (Florence-2)",
+        "Writes a short description of every photo so complex searches (who, what, where) match better. Runs when your PC is idle.",
+        "MIT",
+        "microsoft/Florence-2-base (ONNX export by onnx-community)",
+        [
+            new ModelFile("vision_encoder.onnx", FlorenceRepo + "vision_encoder.onnx", "2c7464fce495ea43b415b48afe7dbe84a9ebbe0cfe3c31fdd81c6dd66b39ff75", 366_591_558),
+            new ModelFile("encoder_model.onnx", FlorenceRepo + "encoder_model.onnx", "b155b5a0e56a4244c62060751bb1b70dfe481015d0dbfa6d19b1912d9e58da0d", 173_380_723),
+            new ModelFile("decoder_model_merged.onnx", FlorenceRepo + "decoder_model_merged.onnx", "6d6e1266d7f94f5d4ec9cc07d9c1f7b3e47049c9b0de7bbe82a91e62dfd152af", 388_421_910),
+            new ModelFile("embed_tokens.onnx", FlorenceRepo + "embed_tokens.onnx", "fec0fd20276af861afb6a23a11544bf1378c05e2a41001b610cc281e244c4b20", 157_560_107),
+        ]);
+
+    public static IReadOnlyList<ModelPack> All { get; private set; } = [Siglip2, E5Small, Florence2Base];
 
     /// <summary>Registers additional packs (captioner, LLM) defined elsewhere.</summary>
     public static void Register(ModelPack pack)

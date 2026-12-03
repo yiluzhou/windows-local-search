@@ -879,7 +879,9 @@ public sealed partial class Indexer : IAsyncDisposable
             try
             {
                 var bytes = await ReadFileAsync(w.Path, ct).ConfigureAwait(false);
-                var caption = await captioner.CaptionAsync(bytes, ct).ConfigureAwait(false);
+                await using var ms = new MemoryStream(bytes, writable: false);
+                var small = await _d.Decoder.DecodeAsync(ms, new ImageDecodeRequest(ThumbnailMaxSide: 768, ModelInputSize: 0, JpegQuality: 0.9), ct).ConfigureAwait(false);
+                var caption = small.ThumbnailJpeg is null ? null : await captioner.CaptionAsync(small.ThumbnailJpeg, ct).ConfigureAwait(false);
                 IReadOnlyList<TextChunk> chunks = string.IsNullOrWhiteSpace(caption) ? [] : [new TextChunk(ChunkSource.Caption, null, 0, caption.Trim())];
                 await _d.Catalog.SaveChunksAsync(w, Stage.Caption, ChunkSource.Caption, chunks, null, CatalogSchema.Done).ConfigureAwait(false);
             }

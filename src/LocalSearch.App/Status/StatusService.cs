@@ -27,7 +27,8 @@ public sealed record StatusDto(
     IReadOnlyList<ModelDto> Models,
     IReadOnlyList<RootDto> Roots,
     AiDto Ai,
-    string Version);
+    string Version,
+    string? UpdateReady);
 
 /// <summary>Builds the status snapshot shown on the Indexing page and streamed over SSE.</summary>
 public sealed class StatusService
@@ -42,11 +43,12 @@ public sealed class StatusService
     private readonly AppRuntime _runtime;
     private readonly Func<bool> _captionsReady;
     private readonly Func<bool> _plannerReady;
+    private readonly Func<string?> _updateReady;
     private readonly Lock _gate = new();
     private (DateTimeOffset At, CatalogStats Stats)? _stats;
 
     public StatusService(Catalog catalog, Indexer indexer, ModelManager models, IImageEmbedder images, ITextEmbedder texts, WinRtOcrEngine ocr,
-        SettingsStore settings, AppRuntime runtime, Func<bool> captionsReady, Func<bool> plannerReady)
+        SettingsStore settings, AppRuntime runtime, Func<bool> captionsReady, Func<bool> plannerReady, Func<string?> updateReady)
     {
         _catalog = catalog;
         _indexer = indexer;
@@ -58,6 +60,7 @@ public sealed class StatusService
         _runtime = runtime;
         _captionsReady = captionsReady;
         _plannerReady = plannerReady;
+        _updateReady = updateReady;
     }
 
     public StatusDto Snapshot()
@@ -86,7 +89,8 @@ public sealed class StatusService
             _models.StatusAll().Select(ToDto).ToList(),
             Roots(),
             new AiDto(_images.IsReady, _texts.IsReady, _ocr.IsReady && s.OcrEnabled, _ocr.Languages, s.CaptionsEnabled && _captionsReady(), s.PlannerEnabled && _plannerReady()),
-            _runtime.Version);
+            _runtime.Version,
+            _updateReady());
     }
 
     public IReadOnlyList<RootDto> Roots() =>

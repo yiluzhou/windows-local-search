@@ -130,25 +130,36 @@ public sealed class SearchService
         var semanticWords = hasSemantic ? plan.SemanticText!.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length : 0;
         var natural = plan.IsNatural || semanticWords >= 3;
         var channels = new List<ChannelResult>();
-        HashSet<long>? filtered = null;
-        HashSet<long> Filtered() => filtered ??= _catalog.FilteredIds(plan);
+        var timings = new Dictionary<string, double>();
         var hasFilters = _catalog.HasFilters(plan);
+        // Start the expensive parts in parallel: query embeddings and the filter set.
+        var siglipTask = hasSemantic && allowImages && _images.IsReady ? Task.Run(() => CachedEmbedding("s:" + plan.SemanticText, () => _images.EmbedText(plan.SemanticText!)), ct) : null;
+        var e5Task = hasSemantic && allowDocs && !imageOnly && _texts.IsReady ? Task.Run(() => CachedEmbedding("e:" + plan.SemanticText, () => _texts.EmbedQuery(plan.SemanticText!)), ct) : null;
+        var filterTask = hasFilters && hasSemantic ? Task.Run(() => _catalog.FilteredIds(plan), ct) : null;
+        HashSet<long> Filtered() => filterTask!.GetAwaiter().GetResult();
 
         if (plan.HasLexical)
         {
             ct.ThrowIfCancellationRequested();
+            var t0 = Stopwatch.GetTimestamp();
             var names = _catalog.SearchNames(plan, 400).Select(h => new ChannelHit(h.ItemId, h.Score)).ToList();
             channels.Add(new ChannelResult(Channel.Name, natural ? 0.6 : 1.3, names));
+            timings["name"] = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+            t0 = Stopwatch.GetTimestamp();
             var text = _catalog.SearchText(plan, 400, any: natural).Select(h => new ChannelHit(h.ItemId, h.Score, h.ChunkId)).ToList();
             channels.Add(new ChannelResult(Channel.Text, natural ? 0.8 : 1.0, text));
+            timings["text"] = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
         }
 
         if (hasSemantic && allowImages)
         {
-            if (_images.IsReady && _semantic.Images is { Count: > 0 } imageIndex)
+            if (siglipTask is not null && _semantic.Images is { Count: > 0 } imageIndex)
             {
                 ct.ThrowIfCancellationRequested();
-                var q = _images.EmbedText(plan.SemanticText!);
+                var t0 = Stopwatch.GetTimestamp();
+                var q = siglipTask!.GetAwaiter().GetResult();
+                timings["siglip-text"] = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+                t0 = Stopwatch.GetTimestamp();
                 var filter = hasFilters ? Filtered() : null;
                 var raw = imageIndex.Search(q, 600, -1f, filter is null ? null : filter.Contains)
                     .Select(h => new ChannelHit(h.ItemId, h.Score)).ToList();
@@ -156,7 +167,10 @@ public sealed class SearchService
                 // so keep hits close to the best one, above an absolute "unrelated" floor.
                 var kept = Fusion.Floor(raw, absoluteMin: VisualMinCosine, maxGapFromTop: VisualWindow).Take(300)
                     .Select(h => h with { Score = _images.Probability((float)h.Score) }).ToList();
-                channels.Add(new ChannelResult(Channel.Visual, imageOnly ? 2.0 : natural ? 1.6 : semanticWords <= 2 ? 0.9 : 1.2, kept));
+                timings["visual"] = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+                var lexicalHits = channels.Where(c => c.Channel is Channel.Name or Channel.Text).Sum(c => c.Hits.Count);
+                var visualWeight = imageOnly ? 2.0 : natural ? 1.6 : lexicalHits > 0 ? 0.5 : 1.0;
+                channels.Add(new ChannelResult(Channel.Visual, visualWeight, kept));
             }
             else if (imageOnly || natural)
             {
@@ -164,10 +178,13 @@ public sealed class SearchService
             }
         }
 
-        if (hasSemantic && allowDocs && !imageOnly && _texts.IsReady && _semantic.Chunks is { Count: > 0 } chunkIndex)
+        if (e5Task is not null && _semantic.Chunks is { Count: > 0 } chunkIndex)
         {
             ct.ThrowIfCancellationRequested();
-            var q = _texts.EmbedQuery(plan.SemanticText!);
+            var t0 = Stopwatch.GetTimestamp();
+            var q = e5Task!.GetAwaiter().GetResult();
+            timings["e5-text"] = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+            t0 = Stopwatch.GetTimestamp();
             var filter = hasFilters ? Filtered() : null;
             var best = new Dictionary<long, ChannelHit>();
             foreach (var h in chunkIndex.Search(q, 800, 0.78f, filter is null ? null : filter.Contains))
@@ -179,9 +196,11 @@ public sealed class SearchService
             }
 
             var kept = Fusion.Floor(best.Values, 0.80, maxGapFromTop: natural ? 0.07 : 0.05).Take(300).ToList();
+            timings["meaning"] = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
             channels.Add(new ChannelResult(Channel.Meaning, natural ? 1.2 : 0.7, kept));
         }
 
+        var tf = Stopwatch.GetTimestamp();
         var fused = Fusion.Combine(channels, ExactNameBoosts(plan, channels));
         var rowsById = _catalog.GetItems(fused.Take(MaxCandidates).Select(f => f.ItemId));
         var list = fused.Where(f => rowsById.ContainsKey(f.ItemId)).Take(MaxCandidates).Select(f => (f, rowsById[f.ItemId])).ToList();
@@ -196,8 +215,53 @@ public sealed class SearchService
             }).ToList();
         }
 
+        timings["fuse+rows"] = Stopwatch.GetElapsedTime(tf).TotalMilliseconds;
+        LastTimings = timings;
         return new Ranked(plan, list, list.Count, Facets(list.Select(x => x.Item2)), notices);
     }
+
+    private readonly ConcurrentDictionary<string, float[]> _embeddingCache = new(StringComparer.Ordinal);
+
+    private float[] CachedEmbedding(string key, Func<float[]> compute)
+    {
+        if (_embeddingCache.TryGetValue(key, out var v))
+        {
+            return v;
+        }
+
+        v = compute();
+        if (_embeddingCache.Count > 256)
+        {
+            _embeddingCache.Clear();
+        }
+
+        _embeddingCache[key] = v;
+        return v;
+    }
+
+    /// <summary>Loads the query encoders so the first AI search is fast.</summary>
+    public void WarmUp()
+    {
+        try
+        {
+            if (_images.IsReady)
+            {
+                _images.EmbedText("warm up");
+            }
+
+            if (_texts.IsReady)
+            {
+                _texts.EmbedQuery("warm up");
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or Microsoft.ML.OnnxRuntime.OnnxRuntimeException)
+        {
+            // Models may be mid-download; the first real query will load them.
+        }
+    }
+
+    /// <summary>Per-channel timings of the most recent ranking (diagnostics).</summary>
+    public IReadOnlyDictionary<string, double> LastTimings { get; private set; } = new Dictionary<string, double>();
 
     private Dictionary<long, double>? ExactNameBoosts(QueryPlan plan, List<ChannelResult> channels)
     {

@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Copy, FileText, Gauge, Home, Images, Search, Settings } from "lucide-react";
 import { useStatus } from "@/api/hooks";
+import { api } from "@/api/client";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui";
 import { CommandPalette } from "@/components/CommandPalette";
@@ -94,8 +95,18 @@ export function AppShell() {
           </NavLink>
         </Tooltip>
       </nav>
-      <div className="min-w-0 flex-1">
-        <Outlet />
+      <div className="flex min-w-0 flex-1 flex-col">
+        {status?.updateReady && (
+          <div className="flex shrink-0 items-center gap-3 border-b border-line bg-accent-soft px-6 py-2 text-sm">
+            <span className="flex-1">Version {status.updateReady} is ready to install.</span>
+            <button onClick={() => void api.applyUpdate()} className="rounded-lg bg-accent px-3 py-1 text-[13px] font-medium text-accent-fg hover:bg-accent-hover">
+              Restart to update
+            </button>
+          </div>
+        )}
+        <div className="min-h-0 flex-1">
+          <Outlet />
+        </div>
       </div>
       <CommandPalette open={palette} onOpenChange={setPalette} />
     </div>

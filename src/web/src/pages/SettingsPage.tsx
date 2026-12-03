@@ -130,19 +130,56 @@ export function SettingsPage() {
         </Section>
 
         <Section id="about" title={t("settings.about")}>
-          <Card className="flex items-center gap-4 p-4">
-            <img src="/logo-256.png" alt="" className="size-10 rounded-xl" />
-            <div className="flex-1">
-              <div className="text-sm font-semibold">Windows Local Search</div>
-              <div className="text-xs text-muted">{t("settings.version", { v: status.version })}</div>
+          <Card>
+            <div className="flex items-center gap-4 p-4">
+              <img src="/logo-256.png" alt="" className="size-10 rounded-xl" />
+              <div className="flex-1">
+                <div className="text-sm font-semibold">Windows Local Search</div>
+                <div className="text-xs text-muted">{t("settings.version", { v: status.version })}</div>
+              </div>
+              <Info className="size-4 text-subtle" />
             </div>
-            <Info className="size-4 text-subtle" />
+            <details className="border-t border-line px-4 py-3 text-[13px]">
+              <summary className="cursor-pointer text-muted hover:text-fg">Open-source components and model licenses</summary>
+              <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+                {LICENSES.map(([name, license]) => (
+                  <li key={name} className="flex justify-between gap-3">
+                    <span>{name}</span>
+                    <span className="text-subtle">{license}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </Card>
         </Section>
       </div>
     </div>
   );
 }
+
+const LICENSES: [string, string][] = [
+  ["SigLIP 2 base (Google)", "Apache-2.0"],
+  ["multilingual-E5 small (Microsoft)", "MIT"],
+  ["Florence-2 base (Microsoft)", "MIT"],
+  [".NET runtime & ASP.NET Core", "MIT"],
+  ["ONNX Runtime", "MIT"],
+  ["Hugging Face tokenizers / Tokenizers.DotNet", "Apache-2.0 / MIT"],
+  ["LLamaSharp / llama.cpp", "MIT"],
+  ["Florence2 (.NET)", "MIT"],
+  ["SQLite", "Public domain"],
+  ["PdfPig", "Apache-2.0"],
+  ["Open XML SDK", "MIT"],
+  ["MetadataExtractor", "Apache-2.0"],
+  ["Velopack", "MIT"],
+  ["WebView2 SDK", "BSD-3-Clause"],
+  ["React", "MIT"],
+  ["Radix UI", "MIT"],
+  ["Tailwind CSS", "MIT"],
+  ["TanStack Query & Virtual", "MIT"],
+  ["Lucide icons", "ISC"],
+  ["i18next", "MIT"],
+  ["cmdk · sonner", "MIT"],
+];
 
 function Section({ id, title, hint, children }: { id: string; title: string; hint?: string; children: React.ReactNode }) {
   return (

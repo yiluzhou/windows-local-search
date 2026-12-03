@@ -21,13 +21,14 @@ export function Lightbox({ items, index, onIndex, onClose }: { items: ResultItem
   const go = useCallback((d: number) => onIndex(Math.max(0, Math.min(items.length - 1, index + d))), [index, items.length, onIndex]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") go(1);
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowRight") go(1);
       else if (e.key === "ArrowLeft") go(-1);
       else if (e.key.toLowerCase() === "i") setInfo((v) => !v);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go]);
+  }, [go, onClose]);
   useEffect(() => localStorage.setItem("ls-lightbox-info", info ? "1" : "0"), [info]);
   // Preload neighbours for instant arrows.
   useEffect(() => {

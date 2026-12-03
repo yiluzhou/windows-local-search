@@ -173,6 +173,7 @@ export interface Status {
     planner: boolean;
   };
   version: string;
+  updateReady?: string;
 }
 
 export interface Settings {

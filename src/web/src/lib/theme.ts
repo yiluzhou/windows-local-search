@@ -10,6 +10,8 @@ export function getTheme(): Theme {
 export function applyTheme(theme: Theme = getTheme()) {
   const dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
+  // Inside the desktop app window, match the native title bar.
+  (window as unknown as { chrome?: { webview?: { postMessage: (m: string) => void } } }).chrome?.webview?.postMessage(dark ? "theme:dark" : "theme:light");
 }
 
 export function setTheme(theme: Theme) {

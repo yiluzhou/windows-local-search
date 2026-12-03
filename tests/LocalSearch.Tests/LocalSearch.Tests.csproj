@@ -4,7 +4,7 @@
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <UseWindowsForms>true</UseWindowsForms>
-    <NoWarn>$(NoWarn);CA1707;CA2007;CA1515</NoWarn>
+    <NoWarn>$(NoWarn);CA1707;CA2007;CA1515;xUnit1051</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\LocalSearch.Core\LocalSearch.Core.csproj" />

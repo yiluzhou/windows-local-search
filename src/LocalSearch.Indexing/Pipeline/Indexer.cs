@@ -443,17 +443,24 @@ public sealed partial class Indexer : IAsyncDisposable
         }
 
         var decoded = new ConcurrentBag<DecodedWork>();
+        var batchStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        long readTicks = 0, decodeTicks = 0, readBytes = 0;
         await Parallel.ForEachAsync(batch, new ParallelOptions { MaxDegreeOfParallelism = _plan.DecodeWorkers, CancellationToken = ct }, async (w, token) =>
         {
             await _pause.WaitIfPausedAsync(token).ConfigureAwait(false);
             using var tracked = Track("media", w);
             try
             {
+                var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 var bytes = await ReadFileAsync(w.Path, token).ConfigureAwait(false);
+                Interlocked.Add(ref readTicks, System.Diagnostics.Stopwatch.GetTimestamp() - t0);
+                Interlocked.Add(ref readBytes, bytes.Length);
+                t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 var key = ContentKey.FromBytes(bytes);
                 var facts = ImageFactsReader.Read(bytes);
                 await using var ms = new MemoryStream(bytes, writable: false);
                 var image = await _d.Decoder.DecodeAsync(ms, new ImageDecodeRequest(ThumbnailMaxSide: 360, ModelInputSize: canEmbed ? 224 : 0), token).ConfigureAwait(false);
+                Interlocked.Add(ref decodeTicks, System.Diagnostics.Stopwatch.GetTimestamp() - t0);
                 if (image.ThumbnailJpeg is not null)
                 {
                     await _d.Thumbs.PutAsync(w.Id, image.ThumbnailWidth, image.ThumbnailHeight, image.ThumbnailJpeg).ConfigureAwait(false);
@@ -468,8 +475,13 @@ public sealed partial class Indexer : IAsyncDisposable
             }
         }).ConfigureAwait(false);
 
+        var decodeWall = System.Diagnostics.Stopwatch.GetElapsedTime(batchStart).TotalSeconds;
+        var waitStart = System.Diagnostics.Stopwatch.GetTimestamp();
         // Wait for the previous batch's embedding, then embed this one in the background.
         await _mediaFinish.ConfigureAwait(false);
+        LogMediaBatch(_log, batch.Count, decodeWall, readTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, batch.Count),
+            decodeTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, batch.Count), readBytes / 1048576.0,
+            System.Diagnostics.Stopwatch.GetElapsedTime(waitStart).TotalSeconds);
         var items = decoded.ToList();
         _mediaFinish = Task.Run(() => FinishMediaAsync(items, canEmbed ? embedder : null, ct), ct);
         return batch.Count;
@@ -477,6 +489,7 @@ public sealed partial class Indexer : IAsyncDisposable
 
     private async Task FinishMediaAsync(List<DecodedWork> items, IImageEmbedder? embedder, CancellationToken ct)
     {
+        var finishStart = System.Diagnostics.Stopwatch.GetTimestamp();
         try
         {
             var vectors = new float[items.Count][];
@@ -508,6 +521,7 @@ public sealed partial class Indexer : IAsyncDisposable
                 }
             }
 
+            LogEmbedBatch(_log, items.Count, System.Diagnostics.Stopwatch.GetElapsedTime(finishStart).TotalSeconds);
             for (var i = 0; i < items.Count; i++)
             {
                 var (w, image, facts, key) = items[i];
@@ -933,6 +947,12 @@ public sealed partial class Indexer : IAsyncDisposable
 
     [LoggerMessage(1003, LogLevel.Error, "Indexing pass {Pass} failed")]
     private static partial void LogPassError(ILogger log, Exception ex, string pass);
+
+    [LoggerMessage(1005, LogLevel.Information, "media batch {Count}: decode wall {Wall:0.0}s, read {ReadMs:0}ms/img, decode {DecodeMs:0}ms/img, {Mb:0.0} MB, waited {Wait:0.0}s for embed")]
+    private static partial void LogMediaBatch(ILogger log, int count, double wall, double readMs, double decodeMs, double mb, double wait);
+
+    [LoggerMessage(1006, LogLevel.Information, "embed batch {Count}: {Seconds:0.0}s")]
+    private static partial void LogEmbedBatch(ILogger log, int count, double seconds);
 
     [LoggerMessage(1004, LogLevel.Warning, "Could not watch root {RootId}: {Message}")]
     private static partial void LogWatcherFailed(ILogger log, long rootId, string message);

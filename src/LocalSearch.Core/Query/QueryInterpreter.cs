@@ -34,8 +34,17 @@ public sealed partial class QueryInterpreter
         nl = ExtractDates(nl, st);
         nl = ExtractSort(nl, st);
         nl = ExtractFolder(nl, st);
+        var beforeKinds = CleanRemainder(nl);
         nl = ExtractKinds(nl, st);
         nl = CleanRemainder(nl);
+
+        // A lone document-ish word ("reports", "notes", "papers") is more likely a name than a filter.
+        if (nl.Length == 0 && !st.SawNaturalLanguage && st.Date is null && st.Folder is null && st.Extensions.Count == 0
+            && Words(beforeKinds).Count == 1 && !st.Kinds.Overlaps([ItemKind.Image, ItemKind.Video, ItemKind.Audio, ItemKind.Folder]))
+        {
+            st.Kinds.Clear();
+            nl = beforeKinds;
+        }
 
         var terms = new List<string>(st.Terms);
         var remainderWords = Words(nl);

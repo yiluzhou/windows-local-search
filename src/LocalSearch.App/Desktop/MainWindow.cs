@@ -43,6 +43,7 @@ internal sealed partial class MainWindow : Form
     protected override async void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
+        ApplyTitleBarTheme(SystemUsesDarkTheme());
         RegisterHotKey(Handle, HotkeyId, ModControl | ModAlt | ModNoRepeat, (uint)Keys.Space);
         try
         {
@@ -67,6 +68,15 @@ internal sealed partial class MainWindow : Form
                 OpenExternal(args.Uri);
             };
             core.DocumentTitleChanged += (_, _) => Text = string.IsNullOrWhiteSpace(core.DocumentTitle) ? "Local Search" : core.DocumentTitle;
+            // The page tells us its theme so the title bar matches (light/dark).
+            core.WebMessageReceived += (_, args) =>
+            {
+                var msg = args.TryGetWebMessageAsString();
+                if (msg is "theme:dark" or "theme:light")
+                {
+                    ApplyTitleBarTheme(msg == "theme:dark");
+                }
+            };
             _web.Source = new Uri(_authUrl());
         }
         catch (Exception ex) when (ex is WebView2RuntimeNotFoundException or COMException or InvalidOperationException)
@@ -74,6 +84,24 @@ internal sealed partial class MainWindow : Form
             WebViewFailed?.Invoke();
         }
     }
+
+    private void ApplyTitleBarTheme(bool dark)
+    {
+        var value = dark ? 1 : 0;
+        _ = DwmSetWindowAttribute(Handle, 20, ref value, sizeof(int)); // DWMWA_USE_IMMERSIVE_DARK_MODE
+        var bg = dark ? Color.FromArgb(14, 16, 20) : Color.FromArgb(245, 246, 250);
+        BackColor = bg;
+        _web.DefaultBackgroundColor = bg;
+    }
+
+    private static bool SystemUsesDarkTheme()
+    {
+        using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+        return key?.GetValue("AppsUseLightTheme") is int v && v == 0;
+    }
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     private static void OpenExternal(string uri)
     {

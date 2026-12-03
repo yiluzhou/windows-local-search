@@ -29,19 +29,27 @@ public sealed class WinRtImageDecoder : IImageDecoder
             throw new InvalidDataException("Image has no pixels.");
         }
 
+        // One WIC decode to an intermediate size (JPEGs are DCT-scaled, so this is cheap), then
+        // derive the thumbnail and the model input with a managed antialiased resize.
         byte[]? jpeg = null;
         int tw = 0, th = 0;
-        if (request.ThumbnailMaxSide > 0)
-        {
-            (tw, th) = Fit(ow, oh, request.ThumbnailMaxSide);
-            var thumb = await GetPixelsAsync(decoder, tw, th, cancellationToken).ConfigureAwait(false);
-            jpeg = await EncodeJpegAsync(thumb, request.JpegQuality, cancellationToken).ConfigureAwait(false);
-        }
-
         PixelBuffer? model = null;
-        if (request.ModelInputSize > 0)
+        var needed = Math.Max(request.ThumbnailMaxSide, request.ModelInputSize > 0 ? request.ModelInputSize * 2 : 0);
+        if (needed > 0)
         {
-            model = await GetPixelsAsync(decoder, request.ModelInputSize, request.ModelInputSize, cancellationToken).ConfigureAwait(false);
+            var (iw, ih) = Fit(ow, oh, needed);
+            var intermediate = await GetPixelsAsync(decoder, iw, ih, cancellationToken).ConfigureAwait(false);
+            if (request.ThumbnailMaxSide > 0)
+            {
+                (tw, th) = Fit(ow, oh, request.ThumbnailMaxSide);
+                var thumb = Resampler.Resize(intermediate, tw, th);
+                jpeg = await EncodeJpegAsync(thumb, request.JpegQuality, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (request.ModelInputSize > 0)
+            {
+                model = Resampler.Resize(intermediate, request.ModelInputSize, request.ModelInputSize);
+            }
         }
 
         PixelBuffer? ocr = null;

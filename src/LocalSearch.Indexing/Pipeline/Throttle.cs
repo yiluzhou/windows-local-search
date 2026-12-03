@@ -20,7 +20,7 @@ public sealed record WorkerPlan(int DecodeWorkers, int ExtractWorkers, int OnnxT
         {
             CpuBudget.Eco => new WorkerPlan(1, 1, Math.Max(1, cores / 8), 1),
             CpuBudget.Max => new WorkerPlan(Math.Max(2, cores / 2), Math.Max(2, cores / 4), Math.Max(2, cores / 2), 2),
-            _ => new WorkerPlan(Math.Max(2, cores / 4), 2, Math.Max(2, cores / 4), 1),
+            _ => new WorkerPlan(Math.Max(2, cores / 4), 2, Math.Max(2, cores / 4), 2),
         };
     }
 }

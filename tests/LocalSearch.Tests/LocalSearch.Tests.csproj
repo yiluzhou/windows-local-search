@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(WindowsTfm)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <NoWarn>$(NoWarn);CA1707;CA2007;CA1515</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\LocalSearch.Core\LocalSearch.Core.csproj" />
+    <ProjectReference Include="..\..\src\LocalSearch.Storage\LocalSearch.Storage.csproj" />
+    <ProjectReference Include="..\..\src\LocalSearch.Indexing\LocalSearch.Indexing.csproj" />
+    <ProjectReference Include="..\..\src\LocalSearch.AI\LocalSearch.AI.csproj" />
+    <ProjectReference Include="..\..\src\LocalSearch.Platform.Windows\LocalSearch.Platform.Windows.csproj" />
+    <ProjectReference Include="..\..\src\LocalSearch.App\LocalSearch.App.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

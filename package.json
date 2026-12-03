@@ -1,0 +1,16 @@
+{
+  "name": "windows-local-search",
+  "private": true,
+  "packageManager": "pnpm@11.20.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @local-search/web dev",
+    "build": "pnpm --filter @local-search/web build",
+    "test": "pnpm --filter @local-search/web test",
+    "lint": "pnpm --filter @local-search/web lint",
+    "typecheck": "pnpm --filter @local-search/web typecheck",
+    "e2e": "pnpm --filter @local-search/e2e test"
+  }
+}

@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LocalSearch.Core/LocalSearch.Core.csproj" />
+    <Project Path="src/LocalSearch.Storage/LocalSearch.Storage.csproj" />
+    <Project Path="src/LocalSearch.Indexing/LocalSearch.Indexing.csproj" />
+    <Project Path="src/LocalSearch.AI/LocalSearch.AI.csproj" />
+    <Project Path="src/LocalSearch.Platform.Windows/LocalSearch.Platform.Windows.csproj" />
+    <Project Path="src/LocalSearch.App/LocalSearch.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LocalSearch.Tests/LocalSearch.Tests.csproj" />
+  </Folder>
+</Solution>

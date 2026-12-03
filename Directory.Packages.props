@@ -1,0 +1,31 @@
+<Project>
+  <!-- All NuGet versions are pinned here. Add a version here before referencing a package. -->
+  <ItemGroup Label="Host / storage">
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <PackageVersion Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+  <ItemGroup Label="Content extraction">
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
+    <PackageVersion Include="DocumentFormat.OpenXml" Version="3.5.1" />
+    <PackageVersion Include="MetadataExtractor" Version="2.9.3" />
+  </ItemGroup>
+  <ItemGroup Label="AI (CPU)">
+    <PackageVersion Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <PackageVersion Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.32.0" />
+    <PackageVersion Include="Tokenizers.DotNet" Version="1.4.1" />
+    <PackageVersion Include="Tokenizers.DotNet.runtime.win-x64" Version="1.4.1" />
+    <PackageVersion Include="System.Numerics.Tensors" Version="10.0.15" />
+    <PackageVersion Include="LLamaSharp" Version="0.30.0" />
+    <PackageVersion Include="LLamaSharp.Backend.Cpu" Version="0.30.0" />
+    <PackageVersion Include="RapidOcrNet" Version="4.2.0" />
+    <PackageVersion Include="Florence2" Version="26.11.7691" />
+  </ItemGroup>
+  <ItemGroup Label="Tests">
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
+  </ItemGroup>
+</Project>

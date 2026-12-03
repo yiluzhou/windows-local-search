@@ -1,0 +1,56 @@
+# ---- Private (never public) ----
+/.dev/
+/CLAUDE.md
+/CLAUDE.local.md
+/AGENTS.md
+/.claude/
+
+# ---- Build output ----
+bin/
+obj/
+dist/
+publish/
+artifacts/
+TestResults/
+*.binlog
+coverage/
+/src/LocalSearch.App/wwwroot/
+
+# ---- Node ----
+node_modules/
+.pnpm-store/
+*.tsbuildinfo
+playwright-report/
+test-results/
+/tests/e2e/.auth/
+
+# ---- Runtime data, models, indexes (never commit) ----
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.onnx
+*.onnx_data
+*.gguf
+*.safetensors
+/profiles/
+/models/
+/.data/
+
+# ---- IDE / OS ----
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.user
+*.suo
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ---- Tooling ----
+.playwright-cli/
+.playwright-mcp/
+.venv/
+__pycache__/
+*.pyc

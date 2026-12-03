@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The single desktop executable: loopback web host + tray + native window. -->
+  <PropertyGroup>
+    <TargetFramework>$(WindowsTfm)</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <OutputType Condition="'$(Configuration)' == 'Debug'">Exe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>LocalSearch</AssemblyName>
+    <RootNamespace>LocalSearch.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <OpenApiGenerateDocuments>false</OpenApiGenerateDocuments>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LocalSearch.Core\LocalSearch.Core.csproj" />
+    <ProjectReference Include="..\LocalSearch.Storage\LocalSearch.Storage.csproj" />
+    <ProjectReference Include="..\LocalSearch.Indexing\LocalSearch.Indexing.csproj" />
+    <ProjectReference Include="..\LocalSearch.AI\LocalSearch.AI.csproj" />
+    <ProjectReference Include="..\LocalSearch.Platform.Windows\LocalSearch.Platform.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Web.WebView2" />
+    <PackageReference Include="Velopack" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\app.ico" LogicalName="app.ico" />
+    <EmbeddedResource Include="Assets\tray.ico" LogicalName="tray.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LocalSearch.Tests" />
+  </ItemGroup>
+
+  <!-- The React UI is built by Vite into ./wwwroot (gitignored). We serve it from the output folder
+       in every configuration, so copy it explicitly instead of relying on static-web-asset manifests. -->
+  <PropertyGroup>
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Remove="wwwroot\**" />
+    <None Remove="wwwroot\**" />
+    <Content Include="wwwroot\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+packages:
+  - src/web
+  - tests/e2e
+
+minimumReleaseAgeExclude:
+  - '@vitejs/plugin-react@6.3.1'
+  - lucide-react@1.86.0
+
+onlyBuiltDependencies:
+  - esbuild
+  - '@tailwindcss/oxide'
